@@ -1,0 +1,101 @@
+Local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local Window = Rayfield:CreateWindow({
+    Name = "kyuuri hub",
+    LoadingTitle = "kyuuri hub - Loading",
+    LoadingSubtitle = "by kyuuri",
+    ConfigurationSaving = { Enabled = false }
+})
+
+-- 1. Player Tab (移動機能のみ)
+local PlayerTab = Window:CreateTab("Player", 4483362456)
+
+PlayerTab:CreateSection("Movement")
+
+_G.Noclip = false
+PlayerTab:CreateToggle({
+    Name = "Noclip",
+    CurrentValue = false,
+    Callback = function(Value) _G.Noclip = Value end,
+})
+
+_G.infJump = false
+PlayerTab:CreateToggle({
+    Name = "Infinite Jump",
+    CurrentValue = false,
+    Callback = function(Value) _G.infJump = Value end,
+})
+
+-- 2. Teleport Tab (選択機能とテレポート系)
+local TeleportTab = Window:CreateTab("Teleport", 4483362456)
+
+local PlayerList = TeleportTab:CreateDropdown({
+    Name = "Select Player",
+    Options = {},
+    CurrentOption = {"None"},
+    Callback = function(Option)
+        for _, p in pairs(Players:GetPlayers()) do
+            if p.Name == Option[1] then
+                _G.targetPlayer = p
+                break
+            end
+        end
+    end,
+})
+
+-- リスト更新関数
+local function updatePlayerList()
+    local playerNames = {}
+    for _, p in pairs(Players:GetPlayers()) do
+        table.insert(playerNames, p.Name)
+    end
+    PlayerList:Refresh(playerNames, true)
+end
+Players.PlayerAdded:Connect(updatePlayerList)
+Players.PlayerRemoving:Connect(updatePlayerList)
+updatePlayerList()
+
+TeleportTab:CreateSection("Actions")
+
+TeleportTab:CreateButton({
+    Name = "Teleport to Selected",
+    Callback = function()
+        if _G.targetPlayer and _G.targetPlayer.Character then
+            LocalPlayer.Character:PivotTo(_G.targetPlayer.Character:GetPivot())
+        end
+    end,
+})
+
+TeleportTab:CreateToggle({
+    Name = "Spectate Selected",
+    CurrentValue = false,
+    Callback = function(Value)
+        if Value and _G.targetPlayer and _G.targetPlayer.Character then
+            Camera.CameraSubject = _G.targetPlayer.Character:FindFirstChild("Humanoid")
+        else
+            Camera.CameraSubject = LocalPlayer.Character:FindFirstChild("Humanoid")
+        end
+    end,
+})
+
+-- 共通ロジック
+RunService.Stepped:Connect(function()
+    if _G.Noclip and LocalPlayer.Character then
+        for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA("BasePart") then part.CanCollide = false end
+        end
+    end
+end)
+
+UIS.JumpRequest:Connect(function()
+    if _G.infJump and LocalPlayer.Character then
+        LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
+    end
+end)
+
+Rayfield:LoadConfiguration()
